@@ -82,7 +82,10 @@ async function capture(message) {
     }
     if (result.skippedFiles) throw new UserError("Seçili dosyalar desteklenen resim biçiminde değil.");
     if (!result.usableFields) {
-      throw new UserError("Bu sayfada eşleştirilebilir standart bir form alanı bulunamadı. Form gömülü veya özel bir alan kullanıyor olabilir.");
+      if (result.inaccessibleFrame) {
+        throw new UserError("Bu sayfada erişilebilen form alanı bulunamadı. Form farklı bir adresten gömülüyse onu kendi sekmesinde açıp deneyin.");
+      }
+      throw new UserError("Bu sayfada eşleştirilebilir form alanı bulunamadı. Yazı kutusu siteye özel bir bileşen olabilir.");
     }
     throw new UserError("Okunabilen form alanları boş. Ana formda ortak bir alanı doldurup tekrar deneyin.");
   }

@@ -21,6 +21,8 @@ Sekme Eşitleyici, bir öğrenci formuna girdiğiniz ortak alanları ve seçtiğ
 5. **Hedef sekmeler** listesinden doldurmak istediğiniz sekmeleri seçin. Listedeki her sekme hedefse **Tüm sekmeleri seç** seçeneğini kullanabilirsiniz.
 6. **Seçimi uygula** düğmesine basın. Eklenti kaç hedefte alan doldurulduğunu gösterir. Formları kontrol edin ve gönderme işlemini sitede kendiniz yapın.
 
+Öğrenci sekmelerinin adresleri birebir aynı olabilir. Açık sekmeleri elle seçerken adres kuralı gerekmez. Eklenti her hedefi ayrı bir tarayıcı sekmesi olarak işler.
+
 ## Yeni açılan sekmeleri otomatik doldurma
 
 Ortak alanları seçtikten sonra **Adres kuralına uyan yeni sekmeleri otomatik doldur** kutusunu açın. Öğrenciyi belirleyen adres parçasına göre kuralı girin ve **Seçimi uygula** düğmesine basın.
@@ -47,5 +49,5 @@ Ortak alanları seçtikten sonra **Adres kuralına uyan yeni sekmeleri otomatik 
 | Panelde sadece ana sekme düğmesi ve resim seçeneği var | Ana formda en az bir ortak alanı doldurun, **Bu sekmeyi ana yap** düğmesine basın ve istenirse site erişimine izin verin. Panel kapanırsa tekrar açın. Form okunduğunda **Kopyalanacak alanlar** ve **Hedef sekmeler** görünür. Form okunamadıysa nedenini düğmenin altındaki mesajda görebilirsiniz. |
 | Hedef sekme listede görünmüyor | Sayfanın tamamen yüklenmesini bekleyin. Hedefin ana sekmeyle aynı pencerede, aynı alan adı, protokol ve bağlantı noktasında olduğunu kontrol edin. Listeyi yenilemek için eklentiyi kapatıp tekrar açın. |
 | Yeni bir sekme doldurulmadı | Otomatik kuralı kaydettikten sonra sekmeyi açtığınızı, adres yolunun ve sabit sorgu değerlerinin eşleştiğini kontrol edin. |
-| Bazı alanlar atlandı | Dolu, devre dışı veya eşleşmesi belirsiz alanlar atlanır. iframe, Shadow DOM ve özel form bileşenleri siteye özel uyarlama gerektirebilir. |
+| Bazı alanlar atlandı | Dolu, devre dışı veya eşleşmesi belirsiz alanlar atlanır. Aynı kökendeki gömülü formlar, açık Shadow DOM ve düzenlenebilir kutulardaki düz metin desteklenir. Farklı kökenden gömülen form, kapalı Shadow DOM ve bazı özel bileşenler siteye özel uyarlama gerektirebilir. |
 | Resim görünmüyor | Ana sekmede resim dosyasının hâlâ seçili olduğunu, eklentide hem resim aktarımını hem ilgili dosya alanını işaretlediğinizi ve hedef dosya alanının bu biçimi kabul ettiğini kontrol edin. |

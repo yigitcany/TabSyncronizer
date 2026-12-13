@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sekme Eşitleyici</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Sekme Eşitleyici</h1>
+    <p id="source">Ana sekme seçilmedi</p>
+  </header>
+
+  <section id="capture" aria-label="Ana sekme">
+    <label class="check"><input type="checkbox" id="images"> Seçili resimleri de kopyala</label>
+    <button id="start" type="button" disabled>Bu sekmeyi ana yap</button>
+  </section>
+
+  <form id="transfer" hidden>
+    <fieldset>
+      <legend>Kopyalanacak alanlar</legend>
+      <label class="check bulk"><input type="checkbox" id="all-fields"> Tüm alanları seç</label>
+      <div class="choice-list" id="fields"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hedef sekmeler</legend>
+      <div id="target-controls">
+        <label class="check bulk"><input type="checkbox" id="all-targets"> Tüm sekmeleri seç</label>
+        <div class="choice-list" id="targets"></div>
+      </div>
+      <p id="no-targets" class="hint" hidden>Aynı pencerede ve sitede açık başka bir sekme yok.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Yeni sekmeler</legend>
+      <label class="check"><input type="checkbox" id="automatic"> Adres kuralına uyan yeni sekmeleri otomatik doldur</label>
+      <div id="rule" hidden>
+        <label for="path">Adres yolu</label>
+        <input id="path" type="text" maxlength="2048" spellcheck="false" autocomplete="off">
+        <p class="hint"><code>*</code> bir yol parçasını eşleştirir. Örnek <code>/ogrenci/*/form</code>.</p>
+        <div id="query-fields" hidden>
+          <p class="hint">Değişebilecek sorgu parametreleri</p>
+          <div class="choice-list" id="variable-query"></div>
+        </div>
+      </div>
+    </fieldset>
+
+    <p class="hint" id="image-note" hidden>Site, resim seçildiğinde yüklemeyi kendisi başlatabilir.</p>
+    <button id="apply" type="submit">Seçimi uygula</button>
+  </form>
+
+  <button id="stop" class="secondary" type="button" hidden>Oturumu durdur ve sil</button>
+  <p id="status" role="status" aria-live="polite"></p>
+</body>
+</html>

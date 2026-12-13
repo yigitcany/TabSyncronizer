@@ -36,7 +36,11 @@ export async function runOnForm({ address, mode, includeImages, snapshot }) {
       byForm.get(control.form).push(key);
     }
   }
-  const unboundKey = JSON.stringify(unbound.sort());
+  async function signature(parts) {
+    const bytes = new TextEncoder().encode(JSON.stringify(parts));
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+  }
 
   function formDestination(form) {
     const action = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "action").get.call(form);
@@ -47,7 +51,7 @@ export async function runOnForm({ address, mode, includeImages, snapshot }) {
     }
   }
 
-  function formKey(form) {
+  async function formKey(form) {
     // Pages can legally have controls named "action" or "method".
     const method = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "method").get.call(form);
     const destination = formDestination(form);
@@ -55,12 +59,12 @@ export async function runOnForm({ address, mode, includeImages, snapshot }) {
         method === "dialog") return null;
     const shape = byForm.get(form);
     if (!shape) return null;
-    const key = JSON.stringify([method, shape.sort()]);
-    return key.length <= 16_384 ? key : null;
+    return signature([method, shape.sort()]);
   }
 
-  for (const form of document.forms) {
-    const key = formKey(form);
+  const unboundKey = await signature(unbound.sort());
+  const formEntries = await Promise.all([...byForm.keys()].map(async form => [form, await formKey(form)]));
+  for (const [form, key] of formEntries) {
     if (!key) continue;
     formKeys.set(form, key);
     formCounts.set(key, (formCounts.get(key) || 0) + 1);
@@ -118,14 +122,21 @@ export async function runOnForm({ address, mode, includeImages, snapshot }) {
     let fileBytes = 0;
     let textBytes = 0;
     let skippedFiles = 0;
+    let usableFields = 0;
+    let unselectedImages = false;
 
     for (const [key, control] of controls) {
       if (!control) continue;
+      usableFields++;
       const { type } = control;
       let value;
 
       if (type === "file") {
-        if (!includeImages || !control.files.length) continue;
+        if (!control.files.length) continue;
+        if (!includeImages) {
+          unselectedImages = true;
+          continue;
+        }
         const files = [...control.files];
         if (files.some(file => !imageTypes.has(file.type) || !file.size || file.webkitRelativePath)) {
           skippedFiles += files.length;
@@ -170,7 +181,7 @@ export async function runOnForm({ address, mode, includeImages, snapshot }) {
     }
 
     return location.href === address
-      ? { fields, imageCount, skippedFiles }
+      ? { fields, imageCount, skippedFiles, usableFields, unselectedImages }
       : { wrongPage: true };
   }
 

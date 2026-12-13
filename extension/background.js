@@ -5,6 +5,7 @@ const storage = chrome.storage.session;
 const popupUrl = chrome.runtime.getURL("popup.html");
 const activeFills = new Map();
 let mutations = Promise.resolve();
+let captureInProgress = false;
 
 class UserError extends Error {}
 
@@ -18,15 +19,15 @@ async function session() {
   return (await storage.get("session")).session;
 }
 
-async function removeUnusedPermissions(keep) {
+async function removeUnusedPermissions(...keep) {
   const { origins = [] } = await chrome.permissions.getAll();
   const required = chrome.runtime.getManifest().host_permissions || [];
-  const unused = origins.filter(origin => origin !== keep && !required.includes(origin));
+  const unused = origins.filter(origin => !keep.includes(origin) && !required.includes(origin));
   if (unused.length) await chrome.permissions.remove({ origins: unused });
 }
 
 async function stop() {
-  await storage.remove(["session", "snapshot"]);
+  await storage.remove(["session", "snapshot", "captureProblem"]);
   await removeUnusedPermissions();
 }
 
@@ -75,7 +76,16 @@ async function capture(message) {
   if (result?.limit === "images") throw new UserError("En fazla 40 resim ve toplam 6 MiB kopyalanabilir.");
   if (result?.limit === "fields") throw new UserError("Form alanları oturum sınırını aşıyor.");
   if (!result || result.wrongPage) throw new UserError("Ana sekmenin adresi değişti. Tekrar deneyin.");
-  if (!result.fields.length) throw new UserError("Bu sayfada kopyalanabilecek bir form değeri bulunamadı.");
+  if (!result.fields.length) {
+    if (result.unselectedImages) {
+      throw new UserError("Seçili dosyayı almak için Seçili resimleri de kopyala kutusunu işaretleyin.");
+    }
+    if (result.skippedFiles) throw new UserError("Seçili dosyalar desteklenen resim biçiminde değil.");
+    if (!result.usableFields) {
+      throw new UserError("Bu sayfada eşleştirilebilir standart bir form alanı bulunamadı. Form gömülü veya özel bir alan kullanıyor olabilir.");
+    }
+    throw new UserError("Okunabilen form alanları boş. Ana formda ortak bir alanı doldurup tekrar deneyin.");
+  }
 
   const currentTab = await chrome.tabs.get(tab.id);
   if (currentTab.url !== tab.url || currentTab.windowId !== tab.windowId ||
@@ -181,23 +191,46 @@ async function apply(message) {
 
 async function handle(message) {
   if (message.type === "status") {
-    const config = await session();
-    return { config, targets: config ? await candidates(config) : [] };
+    const { session: config, captureProblem } = await storage.get(["session", "captureProblem"]);
+    return {
+      config,
+      targets: config ? await candidates(config) : [],
+      captureProblem: captureProblem && captureProblem.tabId === message.tabId && captureProblem.address === message.address
+        ? captureProblem.text : undefined,
+      captureInProgress
+    };
   }
   if (message.type === "stop") {
     await mutate(stop);
     return {};
   }
   if (message.type === "start") {
-    const config = await mutate(async () => {
-      try {
-        return await capture(message);
-      } catch (error) {
-        await removeUnusedPermissions((await session())?.permission);
-        throw error;
-      }
-    });
-    return { config, targets: await candidates(config) };
+    if (captureInProgress) throw new UserError("Ana sekme seçimi sürüyor. Varsa site izni penceresini tamamlayın.");
+    const permission = sitePermission(message.address);
+    if (!permission) throw new UserError("Ana formu HTTPS üzerinden açıp tekrar deneyin.");
+    captureInProgress = true;
+    try {
+      // Call before awaiting anything so the popup's user gesture reaches Chrome.
+      // The worker can finish the capture even if the permission prompt closes the popup.
+      const granted = await chrome.permissions.request({ origins: [permission] });
+      if (!granted) throw new UserError("Site erişimine izin verin ve Bu sekmeyi ana yap düğmesine tekrar basın.");
+      const config = await mutate(async () => {
+        const next = await capture(message);
+        await storage.remove("captureProblem");
+        return next;
+      });
+      return { config, targets: await candidates(config) };
+    } catch (error) {
+      const text = error instanceof UserError ? error.message
+        : "Ana sekme kaydedilemedi. Tarayıcıdaki site erişimini kontrol edip tekrar deneyin.";
+      await mutate(async () => {
+        await storage.set({ captureProblem: { tabId: message.tabId, address: message.address, text } });
+        await removeUnusedPermissions((await session())?.permission, permission);
+      });
+      throw new UserError(text);
+    } finally {
+      captureInProgress = false;
+    }
   }
   if (message.type === "apply") return apply(message);
   throw new UserError("Bilinmeyen işlem.");

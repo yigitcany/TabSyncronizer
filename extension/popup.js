@@ -76,9 +76,11 @@ const refreshTargets = connectBulk("targets", "all-targets");
 function render(response) {
   state = response;
   const { config, targets = [] } = response;
-  stop.hidden = !config;
+  stop.hidden = !config && !response.captureProblem;
+  stop.textContent = config ? "Oturumu durdur ve sil" : "Site iznini kaldır";
   transfer.hidden = !config || tab?.windowId !== config.windowId;
   capture.hidden = !permission;
+  get("capture-hint").hidden = Boolean(config);
   start.textContent = config?.sourceId === tab?.id ? "Ana sekmedeki veriyi yenile" : "Bu sekmeyi ana yap";
   images.checked = Boolean(config && config.sourceId === tab?.id && config.includeImages);
   get("source").textContent = config ? `Ana sekme · ${new URL(config.address).host}` : "Ana sekme seçilmedi";
@@ -123,15 +125,26 @@ async function perform(work) {
 }
 
 start.addEventListener("click", () => perform(async () => {
-  if (!await chrome.permissions.request({ origins: [permission] })) {
-    throw new Error("Sekmeleri okuyabilmek için bu siteye erişim izni gerekli.");
+  status("Ana form okunuyor. Tarayıcı sorarsa site erişimine izin verin.");
+  let response;
+  try {
+    response = await request({
+      type: "start", tabId: tab.id, address: tab.url, includeImages: images.checked
+    });
+  } catch (error) {
+    if (!state?.config && await chrome.permissions.contains({ origins: [permission] })) {
+      stop.hidden = false;
+      stop.textContent = "Site iznini kaldır";
+    }
+    throw error;
   }
-  const response = await request({
-    type: "start", tabId: tab.id, address: tab.url, includeImages: images.checked
-  });
   render(response);
   const skipped = response.config.skippedFiles;
-  if (skipped) status(`${skipped} dosya desteklenen resim biçiminde olmadığı için alınamadı.`);
+  if (skipped) {
+    status(`Ana sekme kaydedildi. ${skipped} dosya desteklenen resim biçiminde olmadığı için alınamadı.`);
+  } else {
+    status("Ana sekme kaydedildi. Aşağıdan ortak alanları ve hedef sekmeleri seçin.");
+  }
 }));
 
 stop.addEventListener("click", () => perform(async () => {
@@ -172,9 +185,13 @@ transfer.addEventListener("submit", event => {
 });
 
 await perform(async () => {
-  const response = await request({ type: "status" });
+  const response = await request({ type: "status", tabId: tab?.id, address: tab?.url });
   render(response);
-  if (response.config && tab?.windowId !== response.config.windowId) {
+  if (response.captureInProgress) {
+    status("Ana sekme seçimi sürüyor. Varsa site izni penceresini tamamlayıp paneli tekrar açın.");
+  } else if (response.captureProblem) {
+    status(response.captureProblem, true);
+  } else if (response.config && tab?.windowId !== response.config.windowId) {
     status("Alan ve hedef seçimi için ana sekmenin bulunduğu pencereye geçin.");
   } else if (!permission && !response.config) {
     status("Başlamak için HTTPS üzerinden açılmış bir form sayfasına geçin.");

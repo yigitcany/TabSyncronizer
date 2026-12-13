@@ -44,6 +44,7 @@ Ortak alanları seçtikten sonra **Adres kuralına uyan yeni sekmeleri otomatik 
 
 | Durum | Kontrol edilecekler |
 | --- | --- |
+| Panelde sadece ana sekme düğmesi ve resim seçeneği var | Ana formda en az bir ortak alanı doldurun, **Bu sekmeyi ana yap** düğmesine basın ve istenirse site erişimine izin verin. Panel kapanırsa tekrar açın. Form okunduğunda **Kopyalanacak alanlar** ve **Hedef sekmeler** görünür. Form okunamadıysa nedenini düğmenin altındaki mesajda görebilirsiniz. |
 | Hedef sekme listede görünmüyor | Sayfanın tamamen yüklenmesini bekleyin. Hedefin ana sekmeyle aynı pencerede, aynı alan adı, protokol ve bağlantı noktasında olduğunu kontrol edin. Listeyi yenilemek için eklentiyi kapatıp tekrar açın. |
 | Yeni bir sekme doldurulmadı | Otomatik kuralı kaydettikten sonra sekmeyi açtığınızı, adres yolunun ve sabit sorgu değerlerinin eşleştiğini kontrol edin. |
 | Bazı alanlar atlandı | Dolu, devre dışı veya eşleşmesi belirsiz alanlar atlanır. iframe, Shadow DOM ve özel form bileşenleri siteye özel uyarlama gerektirebilir. |
